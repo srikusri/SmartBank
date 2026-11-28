@@ -1,7 +1,9 @@
 import React from 'react';
-import { HashRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { BankProvider, useBank } from './context/BankContext';
 import { MarketProvider } from './context/MarketContext';
+import { ToastProvider } from './context/ToastContext';
+import AppLock from './components/AppLock';
 import { Onboarding, Home, Earn, Save, Spend, Wallet, Learn, Passbook, MarketHome, Help } from './pages';
 import Navbar from './components/Navbar';
 
@@ -17,9 +19,9 @@ import HelpCarousel from './components/HelpCarousel';
 
 const AppContent = () => {
   const { state, markHelpAsSeen } = useBank(); // Moved useBank hook here to access state for Navbar
-  const navigate = useNavigate();
   return (
     <div className="app-container">
+      <AppLock />
       {state.user && !state.hasSeenHelp && (
         <HelpCarousel
           onComplete={markHelpAsSeen}
@@ -48,17 +50,19 @@ function App() {
   const [showSplash, setShowSplash] = React.useState(true);
 
   return (
-    <BankProvider>
-      <Router>
-        <MarketProvider>
-          {showSplash ? (
-            <SplashScreen onFinish={() => setShowSplash(false)} />
-          ) : (
-            <AppContent />
-          )}
-        </MarketProvider>
-      </Router>
-    </BankProvider>
+    <ToastProvider>
+      <BankProvider>
+        <Router>
+          <MarketProvider>
+            {showSplash ? (
+              <SplashScreen onFinish={() => setShowSplash(false)} />
+            ) : (
+              <AppContent />
+            )}
+          </MarketProvider>
+        </Router>
+      </BankProvider>
+    </ToastProvider>
   );
 }
 

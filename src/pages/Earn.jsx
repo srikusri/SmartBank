@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useBank } from '../context/BankContext';
 import QuestCard from '../components/QuestCard';
-import Navbar from '../components/Navbar';
 
 const generateQuest = () => {
     const types = ['add', 'sub', 'perc'];
@@ -79,8 +78,6 @@ const Earn = () => {
                     />
                 ))}
             </div>
-
-            <Navbar />
         </div>
     );
 };

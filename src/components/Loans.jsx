@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useBank } from '../context/BankContext';
+import { useToast } from '../context/ToastContext';
 
 const Loans = () => {
     const { state, takeLoan, repayLoan } = useBank();
+    const { toast } = useToast();
     const [loanAmount, setLoanAmount] = useState(100);
 
     const handleTakeLoan = () => {
         takeLoan(parseInt(loanAmount));
-        alert(`Loan of ₹${loanAmount} taken!`);
+        toast(`Loan of ₹${loanAmount} credited to your account`, 'success');
     };
 
     return (

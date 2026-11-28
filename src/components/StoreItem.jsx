@@ -1,35 +1,36 @@
 import React from 'react';
+import { formatINRShort } from '../utils/format';
 
 const StoreItem = ({ item, onBuy, canAfford }) => {
     return (
         <div style={{
-            background: 'white',
-            borderRadius: '15px',
+            background: 'var(--bg-card)',
+            borderRadius: '16px',
             padding: '15px',
             textAlign: 'center',
-            boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
+            boxShadow: '0 2px 8px var(--shadow-color)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between'
         }}>
             <div style={{ fontSize: '40px', marginBottom: '10px' }}>{item.icon}</div>
             <h3 style={{ margin: '0 0 5px', fontSize: '16px' }}>{item.name}</h3>
-            <p style={{ color: '#666', margin: '0 0 10px', fontSize: '14px' }}>₹{item.price}</p>
+            <p style={{ color: 'var(--text-secondary)', margin: '0 0 10px', fontSize: '14px' }}>{formatINRShort(item.price)}</p>
 
             <button
                 onClick={() => onBuy(item)}
                 disabled={!canAfford}
                 style={{
-                    background: canAfford ? '#E91E63' : '#ccc',
-                    color: 'white',
+                    background: canAfford ? 'linear-gradient(135deg, #5b3df5, #7c5cff)' : 'var(--border-color)',
+                    color: canAfford ? 'white' : 'var(--text-secondary)',
                     border: 'none',
-                    padding: '8px',
-                    borderRadius: '5px',
+                    padding: '10px',
+                    borderRadius: '10px',
                     cursor: canAfford ? 'pointer' : 'not-allowed',
                     fontWeight: 'bold'
                 }}
             >
-                {canAfford ? 'Buy' : 'Need ₹'}
+                {canAfford ? 'Buy' : 'Insufficient balance'}
             </button>
         </div>
     );

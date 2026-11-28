@@ -1,62 +1,46 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { FiHome, FiList, FiSend, FiTrendingUp, FiShoppingBag } from 'react-icons/fi';
+
+// Earn, Market, Learn and Help live in the Home screen's "Explore" section
+// and the More menu, keeping the bar to the 5 core banking actions.
+const LEFT = [
+    { path: '/', label: 'Home', icon: <FiHome size={22} aria-hidden="true" /> },
+    { path: '/save', label: 'Save', icon: <FiTrendingUp size={22} aria-hidden="true" /> }
+];
+const RIGHT = [
+    { path: '/spend', label: 'Spend', icon: <FiShoppingBag size={22} aria-hidden="true" /> },
+    { path: '/passbook', label: 'Activity', icon: <FiList size={22} aria-hidden="true" /> }
+];
 
 const Navbar = () => {
-    const location = useLocation();
+    const { pathname } = useLocation();
 
-    const navItems = [
-        { path: '/', label: 'Home', icon: '🏠' },
-        { path: '/earn', label: 'Earn', icon: '💰' },
-        { path: '/save', label: 'Save', icon: '🐷' },
-        { path: '/spend', label: 'Spend', icon: '🛍️' },
-        { path: '/wallet', label: 'Wallet', icon: '💸' },
-        { path: '/passbook', label: 'Passbook', icon: '📒' },
-        { path: '/learn', label: 'Learn', icon: '🎓' },
-        { path: '/help', label: 'Help', icon: '❓' },
-    ];
+    const renderItem = ({ path, label, icon }) => {
+        const active = pathname === path;
+        return (
+            <Link
+                key={path}
+                to={path}
+                className={`sb-nav-item ${active ? 'active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+            >
+                {icon}
+                <span>{label}</span>
+            </Link>
+        );
+    };
+
+    const payActive = pathname === '/wallet';
 
     return (
-        <nav style={{
-            position: 'fixed',
-            bottom: 0,
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'space-around',
-            background: 'var(--nav-bg)',
-            padding: '10px 5px',
-            borderTop: '1px solid var(--nav-border)',
-            boxShadow: `0 -2px 10px var(--shadow-color)`,
-            zIndex: 1000
-        }}>
-            {navItems.map(item => {
-                const isActive = location.pathname === item.path;
-                return (
-                    <Link
-                        key={item.path}
-                        to={item.path}
-                        style={{
-                            textDecoration: 'none',
-                            color: isActive ? '#673AB7' : 'var(--text-secondary)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '5px 10px',
-                            borderRadius: '15px',
-                            background: isActive ? '#EDE7F6' : 'transparent',
-                            transition: 'all 0.3s ease',
-                            minWidth: isActive ? '80px' : '40px'
-                        }}
-                    >
-                        <span style={{ fontSize: '28px', lineHeight: '1' }}>{item.icon}</span>
-                        {isActive && (
-                            <span style={{ fontSize: '14px', fontWeight: 'bold', marginTop: '4px' }}>
-                                {item.label}
-                            </span>
-                        )}
-                    </Link>
-                );
-            })}
+        <nav className="sb-nav" aria-label="Main navigation">
+            {LEFT.map(renderItem)}
+            <Link to="/wallet" className={`sb-nav-pay ${payActive ? 'active' : ''}`} aria-current={payActive ? 'page' : undefined}>
+                <span className="sb-fab"><FiSend size={24} aria-hidden="true" /></span>
+                <span>Pay</span>
+            </Link>
+            {RIGHT.map(renderItem)}
         </nav>
     );
 };
