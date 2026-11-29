@@ -4,6 +4,15 @@
 
 ## 🌟 Features
 
+### 🏦 Real-bank experience
+- **App lock**: once a Secret Key (PIN) is set, the app opens on a PIN pad, re-locks after a minute in the background, and cools down after 5 wrong tries.
+- **Account card**: masked account number, copyable account/UPI ID, hide/show balance, savings and FD totals, Indian-style `₹1,23,456.00` formatting.
+- **Activity (passbook)**: transactions grouped by day, search, Money in / Money out filters, categories with icons, running balance, CSV statement export.
+- **Receipts**: every transaction has a reference number; tap one for details and share a receipt.
+- **PIN-confirmed payments**: store purchases and QR payments are confirmed with the PIN pad and end on an animated success receipt.
+- **Monthly insights**: money in/out and a category spending breakdown on Home.
+- Toast notifications replace browser alerts; bottom navigation focuses on Home · Save · Pay · Spend · Activity.
+
 ### 💰 Earn
 - Solve math problems (Addition, Subtraction, Percentage) to earn virtual money.
 - Difficulty scales with rewards!

@@ -1,11 +1,10 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useEffect, useContext } from 'react';
-import { getStorage, setStorage } from '../utils/storage';
+import { getStorage, setStorage, clearStorage } from '../utils/storage';
+import { categoryOf, generateRef } from '../utils/format';
+import { useToast } from './ToastContext';
 
 const BankContext = createContext();
-
-
-
-import { clearStorage } from '../utils/storage';
 
 export const ACHIEVEMENTS = [
     { id: 'first_save', name: 'First Saver', icon: '🐷', description: 'Deposit money into savings' },
@@ -19,6 +18,7 @@ const INITIAL_STATE = {
     balance: 0,
     savings: 0,
     fds: [], // { id, amount, interestRate, durationMonths, maturityDate, isRedeemed }
+    // { id, ref, type, amount, description, category, date, balanceAfter }
     transactions: [],
     unlockedBadges: [],
     stats: {
@@ -28,20 +28,35 @@ const INITIAL_STATE = {
     pin: null, // 4-digit PIN for transactions
     loans: [], // { id, amount, interestRate, dueDate, isPaid }
     subscriptions: [], // { id, name, amount, frequency, nextPaymentDate }
-    subscriptions: [], // { id, name, amount, frequency, nextPaymentDate }
     savingsGoals: [], // { id, name, targetAmount, currentAmount, icon }
     hasSeenHelp: false // Track if user has seen the first-time help carousel
 };
 
+/**
+ * Build a transaction record. `balanceAfter` is the account balance once this
+ * transaction has been applied, so statements can show a running balance.
+ */
+const makeTxn = ({ type, amount, description, balanceAfter, category, id, ref, date }) => ({
+    id: id ?? Date.now() + Math.floor(Math.random() * 1000),
+    ref: ref ?? generateRef(),
+    type,
+    amount,
+    description,
+    category: category ?? categoryOf({ description }),
+    date: date ?? new Date().toISOString(),
+    balanceAfter
+});
+
 export const BankProvider = ({ children }) => {
     const [state, setState] = useState(INITIAL_STATE);
     const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
 
     useEffect(() => {
         const loadedData = getStorage();
         if (loadedData) {
             // Merge with initial state to ensure new fields (stats) exist if loading old data
-            setState(prev => ({ ...INITIAL_STATE, ...loadedData, stats: { ...INITIAL_STATE.stats, ...(loadedData.stats || {}) } }));
+            setState(() => ({ ...INITIAL_STATE, ...loadedData, stats: { ...INITIAL_STATE.stats, ...(loadedData.stats || {}) } }));
         }
         setLoading(false);
     }, []);
@@ -51,6 +66,7 @@ export const BankProvider = ({ children }) => {
             setStorage(state);
             checkAchievements();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state, loading]);
 
     const checkAchievements = () => {
@@ -70,9 +86,8 @@ export const BankProvider = ({ children }) => {
                 ...prev,
                 unlockedBadges: [...prev.unlockedBadges, ...newBadges]
             }));
-            // Alert user (could be a toast, but alert is simple for now)
             const badgeNames = newBadges.map(id => ACHIEVEMENTS.find(a => a.id === id).name).join(', ');
-            setTimeout(() => alert(`🏆 New Achievement Unlocked: ${badgeNames}!`), 500);
+            setTimeout(() => toast(`🏆 New achievement unlocked: ${badgeNames}!`, 'success', 4500), 500);
         }
     };
 
@@ -80,20 +95,21 @@ export const BankProvider = ({ children }) => {
         setState(prev => ({ ...prev, user: userData, balance: 100 }));
     };
 
-    const updateBalance = (amount, description, type = 'credit') => {
+    /**
+     * Credit or debit the main account. Returns { id, ref, date } for the new
+     * transaction so callers can show a receipt.
+     */
+    const updateBalance = (amount, description, type = 'credit', category) => {
+        const meta = { id: Date.now() + Math.floor(Math.random() * 1000), ref: generateRef(), date: new Date().toISOString() };
+
         setState(prev => {
+            if (type !== 'credit' && prev.balance < amount) return prev;
             const newBalance = type === 'credit' ? prev.balance + amount : prev.balance - amount;
-            const newTransaction = {
-                id: Date.now(),
-                type,
-                amount,
-                description,
-                date: new Date().toISOString(),
-            };
+            const newTransaction = makeTxn({ ...meta, type, amount, description, category, balanceAfter: newBalance });
 
             const newStats = { ...prev.stats };
             if (description === 'Quest Reward') newStats.questsCompleted += 1;
-            if (description === 'Sent to Friend') newStats.moneySent += 1;
+            if (description.startsWith('Sent to')) newStats.moneySent += 1;
 
             return {
                 ...prev,
@@ -102,17 +118,20 @@ export const BankProvider = ({ children }) => {
                 stats: newStats
             };
         });
+
+        return meta;
     };
 
     const depositToSavings = (amount) => {
         setState(prev => {
             if (prev.balance < amount) return prev;
+            const balance = prev.balance - amount;
             return {
                 ...prev,
-                balance: prev.balance - amount,
+                balance,
                 savings: prev.savings + amount,
                 transactions: [
-                    { id: Date.now(), type: 'debit', amount, description: 'Deposit to Savings', date: new Date().toISOString() },
+                    makeTxn({ type: 'debit', amount, description: 'Deposit to Savings', balanceAfter: balance }),
                     ...prev.transactions
                 ]
             };
@@ -122,17 +141,18 @@ export const BankProvider = ({ children }) => {
     const withdrawFromSavings = (amount) => {
         setState(prev => {
             if (prev.savings < amount) return prev;
+            const balance = prev.balance + amount;
             return {
                 ...prev,
-                balance: prev.balance + amount,
+                balance,
                 savings: prev.savings - amount,
                 transactions: [
-                    { id: Date.now(), type: 'credit', amount, description: 'Withdraw from Savings', date: new Date().toISOString() },
+                    makeTxn({ type: 'credit', amount, description: 'Withdraw from Savings', balanceAfter: balance }),
                     ...prev.transactions
                 ]
-            }
-        })
-    }
+            };
+        });
+    };
 
     const createFD = (amount, durationMonths) => {
         setState(prev => {
@@ -150,12 +170,13 @@ export const BankProvider = ({ children }) => {
                 isRedeemed: false
             };
 
+            const balance = prev.balance - amount;
             return {
                 ...prev,
-                balance: prev.balance - amount,
+                balance,
                 fds: [...(prev.fds || []), newFD],
                 transactions: [
-                    { id: Date.now(), type: 'debit', amount, description: `Opened FD for ${durationMonths} mins`, date: new Date().toISOString() },
+                    makeTxn({ type: 'debit', amount, description: `Opened FD for ${durationMonths} mins`, balanceAfter: balance }),
                     ...prev.transactions
                 ]
             };
@@ -163,25 +184,27 @@ export const BankProvider = ({ children }) => {
     };
 
     const redeemFD = (fdId) => {
+        const target = state.fds.find(f => f.id === fdId);
+        if (target && !target.isRedeemed && Date.now() < new Date(target.maturityDate).getTime()) {
+            toast('FD has not matured yet!', 'error');
+            return;
+        }
+
         setState(prev => {
             const fd = prev.fds.find(f => f.id === fdId);
             if (!fd || fd.isRedeemed) return prev;
-
-            const maturityTime = new Date(fd.maturityDate).getTime();
-            if (Date.now() < maturityTime) {
-                alert("FD has not matured yet!");
-                return prev;
-            }
+            if (Date.now() < new Date(fd.maturityDate).getTime()) return prev;
 
             const interest = fd.amount * fd.interestRate;
             const totalAmount = fd.amount + interest;
+            const balance = prev.balance + totalAmount;
 
             return {
                 ...prev,
-                balance: prev.balance + totalAmount,
+                balance,
                 fds: prev.fds.map(f => f.id === fdId ? { ...f, isRedeemed: true } : f),
                 transactions: [
-                    { id: Date.now(), type: 'credit', amount: totalAmount, description: 'FD Maturity + Interest', date: new Date().toISOString() },
+                    makeTxn({ type: 'credit', amount: totalAmount, description: 'FD Maturity + Interest', balanceAfter: balance }),
                     ...prev.transactions
                 ]
             };
@@ -199,8 +222,9 @@ export const BankProvider = ({ children }) => {
     const resetApp = () => {
         if (window.confirm("Are you sure you want to reset everything? This cannot be undone.")) {
             clearStorage();
+            try { sessionStorage.clear(); } catch { /* ignore */ }
             setState(INITIAL_STATE);
-            window.location.href = '/'; // Force reload to clear any other state
+            window.location.href = import.meta.env.BASE_URL || './'; // Force reload to clear any other state
         }
     };
 
@@ -217,11 +241,12 @@ export const BankProvider = ({ children }) => {
                 dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days
                 isPaid: false
             };
+            const balance = prev.balance + amount;
             return {
                 ...prev,
-                balance: prev.balance + amount,
+                balance,
                 loans: [...(prev.loans || []), newLoan],
-                transactions: [{ id: Date.now(), type: 'credit', amount, description: 'Bank Loan', date: new Date().toISOString() }, ...prev.transactions]
+                transactions: [makeTxn({ type: 'credit', amount, description: 'Bank Loan', balanceAfter: balance }), ...prev.transactions]
             };
         });
     };
@@ -231,11 +256,12 @@ export const BankProvider = ({ children }) => {
             const loan = prev.loans.find(l => l.id === loanId);
             if (!loan || loan.isPaid || prev.balance < loan.totalRepayment) return prev;
 
+            const balance = prev.balance - loan.totalRepayment;
             return {
                 ...prev,
-                balance: prev.balance - loan.totalRepayment,
+                balance,
                 loans: prev.loans.map(l => l.id === loanId ? { ...l, isPaid: true } : l),
-                transactions: [{ id: Date.now(), type: 'debit', amount: loan.totalRepayment, description: 'Loan Repayment', date: new Date().toISOString() }, ...prev.transactions]
+                transactions: [makeTxn({ type: 'debit', amount: loan.totalRepayment, description: 'Loan Repayment', balanceAfter: balance }), ...prev.transactions]
             };
         });
     };
@@ -252,10 +278,11 @@ export const BankProvider = ({ children }) => {
             const sub = prev.subscriptions.find(s => s.id === subId);
             if (!sub || prev.balance < sub.amount) return prev;
 
+            const balance = prev.balance - sub.amount;
             return {
                 ...prev,
-                balance: prev.balance - sub.amount,
-                transactions: [{ id: Date.now(), type: 'debit', amount: sub.amount, description: `Sub: ${sub.name}`, date: new Date().toISOString() }, ...prev.transactions]
+                balance,
+                transactions: [makeTxn({ type: 'debit', amount: sub.amount, description: `Sub: ${sub.name}`, balanceAfter: balance }), ...prev.transactions]
             };
         });
     };
@@ -270,11 +297,12 @@ export const BankProvider = ({ children }) => {
     const contributeToGoal = (goalId, amount) => {
         setState(prev => {
             if (prev.balance < amount) return prev;
+            const balance = prev.balance - amount;
             return {
                 ...prev,
-                balance: prev.balance - amount,
+                balance,
                 savingsGoals: prev.savingsGoals.map(g => g.id === goalId ? { ...g, currentAmount: g.currentAmount + amount } : g),
-                transactions: [{ id: Date.now(), type: 'debit', amount, description: `Goal Contribution`, date: new Date().toISOString() }, ...prev.transactions]
+                transactions: [makeTxn({ type: 'debit', amount, description: `Goal Contribution`, balanceAfter: balance }), ...prev.transactions]
             };
         });
     };

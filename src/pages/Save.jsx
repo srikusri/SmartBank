@@ -1,10 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { useBank } from '../context/BankContext';
-import Navbar from '../components/Navbar';
+import { useToast } from '../context/ToastContext';
 
 const Save = () => {
     const { state, depositToSavings, withdrawFromSavings, updateBalance, createFD, redeemFD, createSavingsGoal, contributeToGoal } = useBank();
+    const { toast } = useToast();
     const { user, balance, savings } = state;
     const [amount, setAmount] = useState('');
     const [mode, setMode] = useState('deposit'); // deposit or withdraw
@@ -18,13 +19,13 @@ const Save = () => {
 
         if (mode === 'deposit') {
             if (val > balance) {
-                alert("Not enough balance!");
+                toast('Not enough balance', 'error');
                 return;
             }
             depositToSavings(val);
         } else {
             if (val > savings) {
-                alert("Not enough savings!");
+                toast('Not enough savings', 'error');
                 return;
             }
             withdrawFromSavings(val);
@@ -42,7 +43,7 @@ const Save = () => {
             // Let's just add to balance for simplicity in this demo or update context.
             // Actually, let's just use updateBalance but mark it as interest.
             updateBalance(interest, 'Interest Earned');
-            alert(`You earned ₹${interest.toFixed(2)} interest!`);
+            toast(`You earned ₹${interest.toFixed(2)} interest!`, 'success');
         }
     };
 
@@ -208,8 +209,6 @@ const Save = () => {
                     ✨ Simulate Interest (1%)
                 </button>
             </div>
-
-            <Navbar />
         </div>
     );
 };

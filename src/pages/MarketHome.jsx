@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useMarket } from '../context/MarketContext';
 import { useBank } from '../context/BankContext';
-import Navbar from '../components/Navbar';
 import { Link } from 'react-router-dom';
 import Leaderboard from '../components/Leaderboard';
 
@@ -265,8 +264,6 @@ const MarketHome = () => {
             <button onClick={advanceDay} style={{ width: '100%', padding: '15px', background: '#2196F3', color: 'white', border: 'none', borderRadius: '10px', fontSize: '16px', fontWeight: 'bold', marginTop: '10px' }}>
                 🌙 Sleep (Next Day)
             </button>
-
-            <Navbar />
 
             {/* Guide Modal */}
             {showGuide && (

@@ -1,5 +1,4 @@
 import React from 'react';
-import Navbar from '../components/Navbar';
 
 const Learn = () => {
     return (
@@ -37,8 +36,6 @@ const Learn = () => {
                 </div>
 
             </div>
-
-            <Navbar />
         </div>
     );
 };
