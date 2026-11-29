@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Logo from './Logo';
 
 const SplashScreen = ({ onFinish }) => {
     const [fadeOut, setFadeOut] = useState(false);
@@ -9,7 +10,7 @@ const SplashScreen = ({ onFinish }) => {
             setFadeOut(true);
         }, 2000);
 
-        // Call onFinish after fade out completes (e.g., 0.5s transition)
+        // Call onFinish after fade out completes (0.5s transition)
         const timer2 = setTimeout(() => {
             onFinish();
         }, 2500);
@@ -23,11 +24,8 @@ const SplashScreen = ({ onFinish }) => {
     return (
         <div style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            inset: 0,
+            background: 'linear-gradient(135deg, #4f35e8 0%, #7c5cff 55%, #a78bfa 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -37,35 +35,35 @@ const SplashScreen = ({ onFinish }) => {
             transition: 'opacity 0.5s ease-in-out',
             color: 'white'
         }}>
-            <div style={{
-                fontSize: '80px',
-                marginBottom: '20px',
-                animation: 'bounce 2s infinite'
-            }}>
-                🏦
+            <div className="sb-splash-logo">
+                <Logo size={168} />
             </div>
-            <h1 style={{
-                fontSize: '40px',
-                fontWeight: 'bold',
-                margin: 0,
-                letterSpacing: '2px'
+            <h1 className="sb-splash-word" style={{
+                fontSize: '38px',
+                fontWeight: 800,
+                margin: '14px 0 0',
+                letterSpacing: '1px'
             }}>
                 SmartBank
             </h1>
-            <p style={{
-                fontSize: '18px',
+            <p className="sb-splash-tag" style={{
+                fontSize: '16px',
                 opacity: 0.9,
-                marginTop: '10px'
+                marginTop: '8px',
+                letterSpacing: '0.5px'
             }}>
                 Learn. Earn. Spend.
             </p>
 
             <style>
                 {`
-                    @keyframes bounce {
-                        0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
-                        40% {transform: translateY(-30px);}
-                        60% {transform: translateY(-15px);}
+                    .sb-splash-logo { animation: sb-logo-in 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both; filter: drop-shadow(0 10px 24px rgba(20, 10, 80, 0.35)); }
+                    .sb-splash-word { animation: sb-rise 0.6s 0.25s ease-out both; }
+                    .sb-splash-tag { animation: sb-rise 0.6s 0.4s ease-out both; }
+                    @keyframes sb-logo-in { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+                    @keyframes sb-rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+                    @media (prefers-reduced-motion: reduce) {
+                        .sb-splash-logo, .sb-splash-word, .sb-splash-tag { animation: none; }
                     }
                 `}
             </style>
